@@ -1,0 +1,13 @@
+{
+  "name": "kosmos",
+  "version": "1.0.0",
+  "description": "System posredniczacy miedzy Agencjami a Przewoznikami (RabbitMQ)",
+  "scripts": {
+    "agencja": "node agencja.js",
+    "przewoznik": "node przewoznik.js",
+    "admin": "node admin.js"
+  },
+  "dependencies": {
+    "amqplib": "^0.10.4"
+  }
+}
