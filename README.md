@@ -27,3 +27,4 @@ Patrz `demo.md` - tam jest krok po kroku scenariusz prezentacji.
 - `admin.js` - moduł admina
 - `schemat.md` - schemat dzialania systemu (wymagana dokumentacja)
 - `demo.md` - co i jak pokazac na prezentacji
+- `learn/index.html` - **interaktywna stronka tlumaczaca caly system linia po linii** (otworz w przegladarce)

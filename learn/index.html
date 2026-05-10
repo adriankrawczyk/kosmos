@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kosmos — jak to dziala (linia po linii)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11/styles/atom-one-dark.min.css">
+<style>
+:root {
+  --bg: #ffffff;
+  --text: #1f2328;
+  --muted: #59636e;
+  --accent: #0969da;
+  --code-bg: #f6f8fa;
+  --border: #d0d7de;
+  --side-bg: #f6f8fa;
+  --explain-bg: #ddf4ff;
+  --explain-border: #0969da;
+  --warn-bg: #fff8c5;
+  --warn-border: #d4a72c;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  line-height: 1.6;
+  color: var(--text);
+  background: var(--bg);
+  margin: 0;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  max-width: 1300px;
+  margin: 0 auto;
+}
+nav.toc {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 30px 22px;
+  border-right: 1px solid var(--border);
+  background: var(--side-bg);
+  font-size: 14px;
+}
+nav.toc h2 { margin: 0 0 14px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
+nav.toc ol { padding-left: 20px; margin: 0; }
+nav.toc li { margin: 7px 0; }
+nav.toc a { color: var(--text); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+nav.toc a.active { color: var(--accent); font-weight: 600; }
+
+main { padding: 50px 60px; max-width: 920px; }
+h1 { font-size: 34px; margin: 0 0 8px; }
+h1 + .lead { color: var(--muted); font-size: 17px; margin: 0 0 30px; }
+h2 {
+  font-size: 26px;
+  margin: 60px 0 18px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--border);
+}
+h3 { font-size: 19px; margin: 30px 0 12px; }
+h4 { font-size: 15px; margin: 18px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+p { margin: 8px 0; }
+ul, ol { margin: 8px 0; padding-left: 22px; }
+li { margin: 4px 0; }
+
+code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 13.5px;
+  background: var(--code-bg);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+pre { margin: 0; }
+pre code {
+  display: block;
+  padding: 16px 20px;
+  border-radius: 8px;
+  overflow-x: auto;
+  background: #282c34;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.step {
+  margin: 22px 0;
+  padding: 6px 0 18px;
+  border-bottom: 1px dashed var(--border);
+}
+.step:last-child { border-bottom: none; }
+.step .what {
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: var(--text);
+}
+.step .explain {
+  background: var(--explain-bg);
+  border-left: 4px solid var(--explain-border);
+  padding: 10px 14px;
+  margin-top: 10px;
+  border-radius: 0 6px 6px 0;
+  font-size: 14.5px;
+}
+.step .explain p { margin: 4px 0; }
+
+.note {
+  background: var(--warn-bg);
+  border-left: 4px solid var(--warn-border);
+  padding: 12px 16px;
+  margin: 18px 0;
+  border-radius: 0 6px 6px 0;
+}
+.note strong { color: #6e5400; }
+
+.badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.b-ag { background: #cce5ff; color: #004085; }
+.b-pr { background: #d4edda; color: #155724; }
+.b-ad { background: #fff3cd; color: #856404; }
+.b-ex { background: #f8d7da; color: #721c24; }
+
+.mermaid-wrap {
+  background: white;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin: 18px 0;
+  overflow-x: auto;
+}
+.mermaid { display: flex; justify-content: center; }
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 14px 0;
+  font-size: 14px;
+}
+th, td {
+  padding: 8px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+th { background: var(--code-bg); font-weight: 600; }
+td code { font-size: 12.5px; }
+
+.flow-step {
+  background: var(--code-bg);
+  border-left: 4px solid var(--accent);
+  padding: 10px 16px;
+  margin: 10px 0;
+  border-radius: 0 6px 6px 0;
+}
+.flow-step .num {
+  display: inline-block;
+  background: var(--accent);
+  color: white;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  text-align: center;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 22px;
+  margin-right: 8px;
+}
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  nav.toc { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+  main { padding: 30px 22px; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="toc">
+  <h2>Spis tresci</h2>
+  <ol>
+    <li><a href="#przeglad">Przeglad</a></li>
+    <li><a href="#pojecia">Pojecia RabbitMQ</a></li>
+    <li><a href="#schemat">Schemat</a></li>
+    <li><a href="#kosmos">kosmos.js</a></li>
+    <li><a href="#agencja">agencja.js</a></li>
+    <li><a href="#przewoznik">przewoznik.js</a></li>
+    <li><a href="#admin">admin.js</a></li>
+    <li><a href="#flow">Pelny przeplyw</a></li>
+    <li><a href="#prezentacja">Co powiedziec</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<h1>Kosmos — jak to dziala</h1>
+<p class="lead">Linia po linii. Wszystko co musisz wiedziec o tym projekcie zanim go pokazesz.</p>
+
+<!-- ===================== 1. PRZEGLAD ===================== -->
+<section id="przeglad">
+<h2>1. Przeglad</h2>
+<p>System ma 3 typy uczestnikow + RabbitMQ jako posrednika:</p>
+<ul>
+  <li><span class="badge b-ag">Agencja</span> — wysyla zlecenia, odbiera potwierdzenia po wykonaniu uslugi</li>
+  <li><span class="badge b-pr">Przewoznik</span> — odbiera zlecenia tych typow ktore obsluguje (2 z 3)</li>
+  <li><span class="badge b-ad">Admin</span> — dostaje kopie KAZDEJ wiadomosci, moze rozsylac komunikaty</li>
+  <li><span class="badge b-ex">RabbitMQ</span> — broker, przekazuje wiadomosci miedzy uczestnikami</li>
+</ul>
+<p>Wszystko jedzie przez <strong>jeden topic exchange</strong> o nazwie <code>kosmos</code>. Routing keys decyduja co gdzie trafia.</p>
+</section>
+
+<!-- ===================== 2. POJECIA ===================== -->
+<section id="pojecia">
+<h2>2. Pojecia RabbitMQ</h2>
+<p>Zanim cokolwiek pokazesz - musisz znac te 6 pojec:</p>
+
+<h3>Exchange</h3>
+<p>"Router" w rabbitcie. Producent (np. agencja) <strong>nie wie do ktorej kolejki</strong> wysyla wiadomosc - po prostu publikuje ja do exchange'a. Exchange decyduje gdzie ja przekazac (na podstawie routing key i bindings).</p>
+<p>U nas: jeden exchange <code>kosmos</code> typu <code>topic</code>.</p>
+
+<h3>Queue (kolejka)</h3>
+<p>Bufor wiadomosci. Konsumenci (np. przewoznicy) <strong>czytaja</strong> z kolejek. Kolejka jest FIFO. Wiadomosc po odebraniu i potwierdzeniu (ack) znika z kolejki.</p>
+
+<h3>Binding</h3>
+<p>Reguła łącząca exchange z kolejka. Mowi: "wiadomosci pasujace do tego klucza maja trafiac do tej kolejki". Jedna kolejka moze miec wiele bindings (rozne klucze).</p>
+
+<h3>Routing key</h3>
+<p>"Etykieta" wiadomosci, np. <code>zlecenie.ladunek</code>. Producent ustawia ja przy publikacji, exchange porownuje z kluczami w bindings.</p>
+
+<h3>Topic exchange</h3>
+<p>Typ exchange'a ktory dopasowuje routing key do wzorcow z wildcardami:</p>
+<ul>
+  <li><code>*</code> — pasuje do <strong>jednego</strong> slowa (oddzielone kropkami)</li>
+  <li><code>#</code> — pasuje do <strong>zera lub wiecej</strong> slow</li>
+</ul>
+<p>Przyklad: binding <code>zlecenie.*</code> pasuje do <code>zlecenie.osoby</code> ale nie <code>zlecenie.osoby.vip</code>. Binding <code>#</code> pasuje do wszystkiego (uzywamy tego dla admina).</p>
+
+<h3>Prefetch</h3>
+<p>Limit "ile niedokonczonych wiadomosci broker moze ci wyslac na raz". <code>prefetch(1)</code> = "daj mi tylko 1 i czekaj az ja ack-ne, dopiero potem nastepna". Bez tego rabbit by ci od razu wpakowal wszystkie do bufora i drugi konsument by glodowal.</p>
+
+<h3>Ack (acknowledgment)</h3>
+<p>Manualne potwierdzenie odebrania wiadomosci: <code>ch.ack(msg)</code>. Dopoki nie ack-niesz, rabbit traktuje wiadomosc jako "w obrobce" i nie da ci nastepnej (przy prefetch=1) ani nie usunie z kolejki (jakbys padl - wrocilaby do innego konsumenta).</p>
+
+<div class="note">
+<strong>Polaczenie kluczowe dla zadania:</strong> <code>prefetch(1)</code> + manualne <code>ack</code> + <strong>jedna wspoldzielona kolejka dla typu uslugi</strong> = "pierwszy wolny przewoznik" automatycznie. Rabbit nie wysle nowego zlecenia przewoznikowi ktory nie skonczyl poprzedniego.
+</div>
+</section>
+
+<!-- ===================== 3. SCHEMAT ===================== -->
+<section id="schemat">
+<h2>3. Schemat</h2>
+
+<div class="mermaid-wrap">
+<pre class="mermaid">
+graph LR
+    A1([Agencja A]):::ag
+    A2([Agencja B]):::ag
+    P1([Przewoznik 1<br/>osoby + ladunek]):::pr
+    P2([Przewoznik 2<br/>ladunek + satelita]):::pr
+    AD([Admin]):::ad
+
+    EX{{kosmos<br/>topic exchange}}:::ex
+
+    QO[/q.zlecenia.osoby/]
+    QL[/q.zlecenia.ladunek/]
+    QS[/q.zlecenia.satelita/]
+    QAA[/q.agencja.A/]
+    QAB[/q.agencja.B/]
+    QP1[/q.przewoznik.1/]
+    QP2[/q.przewoznik.2/]
+    QAD[/q.admin/]
+
+    A1 -- "zlecenie.&lt;typ&gt;" --> EX
+    A2 -- "zlecenie.&lt;typ&gt;" --> EX
+    P1 -- "potwierdzenie.&lt;agencja&gt;" --> EX
+    P2 -- "potwierdzenie.&lt;agencja&gt;" --> EX
+    AD -- "admin.{agencje|przewoznicy|wszyscy}" --> EX
+
+    EX -- "zlecenie.osoby" --> QO
+    EX -- "zlecenie.ladunek" --> QL
+    EX -- "zlecenie.satelita" --> QS
+    EX -- "potwierdzenie.A,<br/>admin.agencje,<br/>admin.wszyscy" --> QAA
+    EX -- "potwierdzenie.B,<br/>admin.agencje,<br/>admin.wszyscy" --> QAB
+    EX -- "admin.przewoznicy,<br/>admin.wszyscy" --> QP1
+    EX -- "admin.przewoznicy,<br/>admin.wszyscy" --> QP2
+    EX -- "#" --> QAD
+
+    QO --> P1
+    QL --> P1
+    QL --> P2
+    QS --> P2
+    QAA --> A1
+    QAB --> A2
+    QP1 --> P1
+    QP2 --> P2
+    QAD --> AD
+
+    classDef ag fill:#cce5ff,stroke:#004085,color:#000
+    classDef pr fill:#d4edda,stroke:#155724,color:#000
+    classDef ad fill:#fff3cd,stroke:#856404,color:#000
+    classDef ex fill:#f8d7da,stroke:#721c24,color:#000
+</pre>
+</div>
+
+<h3>Wszystkie kolejki i ich bindings</h3>
+<table>
+<tr><th>Kolejka</th><th>Binding (klucz)</th><th>Po co</th></tr>
+<tr><td><code>q.zlecenia.osoby</code></td><td><code>zlecenie.osoby</code></td><td>wspoldzielona miedzy przewoznikow z usluga "osoby"</td></tr>
+<tr><td><code>q.zlecenia.ladunek</code></td><td><code>zlecenie.ladunek</code></td><td>wspoldzielona</td></tr>
+<tr><td><code>q.zlecenia.satelita</code></td><td><code>zlecenie.satelita</code></td><td>wspoldzielona</td></tr>
+<tr><td rowspan="3"><code>q.agencja.&lt;nazwa&gt;</code></td><td><code>potwierdzenie.&lt;nazwa&gt;</code></td><td>potwierdzenia z przewoznikow</td></tr>
+<tr><td><code>admin.agencje</code></td><td>broadcasty admina do agencji</td></tr>
+<tr><td><code>admin.wszyscy</code></td><td>broadcasty admina do wszystkich</td></tr>
+<tr><td rowspan="2"><code>q.przewoznik.&lt;nazwa&gt;</code></td><td><code>admin.przewoznicy</code></td><td>broadcasty admina do przewoznikow</td></tr>
+<tr><td><code>admin.wszyscy</code></td><td>broadcasty do wszystkich</td></tr>
+<tr><td><code>q.admin</code></td><td><code>#</code></td><td>kopia KAZDEJ wiadomosci</td></tr>
+</table>
+</section>
+
+<!-- ===================== 4. KOSMOS.JS ===================== -->
+<section id="kosmos">
+<h2>4. <code>kosmos.js</code> — wspolny modul</h2>
+<p>Maly plik z polaczeniem do rabbita i 2 helperami. Importowany przez wszystkie pozostale.</p>
+
+<div class="step">
+  <div class="what">A. Import biblioteki</div>
+<pre><code class="language-javascript">const amqp = require('amqplib');</code></pre>
+  <div class="explain">
+    <p><code>amqplib</code> to klient RabbitMQ dla Node.js. Wersja Promise-owa - mozna uzywac <code>async/await</code>.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="what">B. Stala z nazwa exchange'a</div>
+<pre><code class="language-javascript">const EX = 'kosmos';</code></pre>
+  <div class="explain">
+    <p>Trzymamy nazwe w jednym miejscu. Wszystkie pliki uzywaja <code>EX</code> przy publikacji i bindings.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="what">C. Funkcja laczaca z brokerem</div>
+<pre><code class="language-javascript">async function polacz() {
+  const conn = await amqp.connect('amqp://localhost');
+  const ch = await conn.createChannel();
+  await ch.assertExchange(EX, 'topic', { durable: false });
+  return ch;
+}</code></pre>
+  <div class="explain">
+    <p><strong>Linia 1:</strong> nawiazujemy polaczenie TCP z rabbitem (port 5672 default).</p>
+    <p><strong>Linia 2:</strong> tworzymy <em>kanal</em> - logiczne polaczenie w obrebie TCP. Wszystkie operacje robi sie na kanale, nie na connection.</p>
+    <p><strong>Linia 3:</strong> <code>assertExchange</code> = "stworz exchange jesli nie istnieje, w przeciwnym razie sprawdz ze ma takie parametry". Typ <code>topic</code>, nietrwaly (<code>durable: false</code> - znika po restarcie rabbita, ale do testow OK).</p>
+    <p><strong>Linia 4:</strong> zwracamy kanal - reszta kodu publikuje i konsumuje przez niego.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="what">D. Helper do logow</div>
+<pre><code class="language-javascript">const log = (kto, ...args) =>
+  console.log(`[${new Date().toLocaleTimeString()}] [${kto}]`, ...args);</code></pre>
+  <div class="explain">
+    <p>Loguje z timestampem i etykieta kto loguje. <code>...args</code> = rest parameters - pozwala podawac dowolnie wiele argumentow.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="what">E. Helper do publikacji</div>
+<pre><code class="language-javascript">const wyslij = (ch, klucz, obj) =>
+  ch.publish(EX, klucz, Buffer.from(JSON.stringify(obj)));</code></pre>
+  <div class="explain">
+    <p><code>ch.publish(exchange, routingKey, content)</code> publikuje wiadomosc. Content musi byc <code>Buffer</code> (bajty), wiec serializujemy obiekt do JSON i opakowujemy.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="what">F. Eksport</div>
+<pre><code class="language-javascript">module.exports = { polacz, EX, log, wyslij };</code></pre>
+  <div class="explain">
+    <p>Standardowy CommonJS export. Inne pliki robia <code>const { polacz, ... } = require('./kosmos')</code>.</p>
+  </div>
+</div>
+</section>
+
+<!-- ===================== 5. AGENCJA.JS ===================== -->
+<section id="agencja">
+<h2>5. <code>agencja.js</code> — klient agencji</h2>
+<p>Co robi: cyklicznie wysyla losowe zlecenia, oraz odbiera potwierdzenia i wiadomosci od admina.</p>
+
+<div class="step">
+  <div class="what">A. Importy + parametry</div>
+<pre><code class="language-javascript">const { polacz, EX, log, wyslij } = require('./kosmos');
+
+const nazwa = process.argv[2] || 'AgencjaA';
+const TYPY = ['osoby', 'ladunek', 'satelita'];
+let nrZlecenia = 1;</code></pre>
+  <div class="explain">
+    <p><code>process.argv[2]</code> = pierwszy argument linii polecen (np. <code>AgencjaA</code>). Jesli nie ma - default.</p>
+    <p><code>TYPY</code> - mozliwe typy zlecen.</p>
+    <p><code>nrZlecenia</code> - prosty licznik, inkrementowany przy kazdym wyslanym zleceniu.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="what">B. Async wrapper</div>
+<pre><code class="language-javascript">(async () =&gt; {
+  const ch = await polacz();
+  const q = `q.agencja.${nazwa}`;
+  // ...reszta kodu
+})();</code></pre>
+  <div class="explain">
+    <p>IIFE (immediately invoked function expression) async — bo <code>await</code> nie dziala na top-level w starszych wersjach Node. Tworzymy nazwe wlasnej kolejki (kazda agencja ma swoja).</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="what">C. Tworzenie kolejki + 3 bindings</div>
+<pre><code class="language-javascript">await ch.assertQueue(q, { durable: false });
+await ch.bindQueue(q, EX, `potwierdzenie.${nazwa}`);
+await ch.bindQueue(q, EX, 'admin.agencje');
+await ch.bindQueue(q, EX, 'admin.wszyscy');</code></pre>
+  <div class="explain">
+    <p><strong>assertQueue:</strong> tworzy kolejke jesli nie istnieje.</p>
+    <p><strong>3 bindings</strong> - czyli ta sama kolejka odbiera wiadomosci z 3 roznych routing keys:</p>
+    <ul>
+      <li><code>potwierdzenie.AgencjaA</code> — potwierdzenia kierowane do tej konkretnej agencji</li>
+      <li><code>admin.agencje</code> — wiadomosci od admina do wszystkich agencji</li>
+      <li><code>admin.wszyscy</code> — wiadomosci od admina do wszystkich</li>
+    </ul>
+  </div>
+</div>
+
+<div class="step">
+  <div class="what">D. Konsumowanie wiadomosci</div>
+<pre><code class="language-javascript">ch.consume(q, msg =&gt; {
+  const dane = JSON.parse(msg.content.toString());
+  const rk = msg.fields.routingKey;
+  if (rk.startsWith('potwierdzenie'))
+    log(nazwa, `potwierdzenie zlecenia #${dane.nr} (${dane.typ}) od ${dane.przewoznik}`);
+  else
+    log(nazwa, `wiadomosc od admina: "${dane.tresc}"`);
+  ch.ack(msg);
+});</code></pre>
+  <div class="explain">
+    <p><code>ch.consume</code> rejestruje callback ktory bedzie wolany dla kazdej wiadomosci ktora trafi do kolejki.</p>
+    <p><code>msg.content</code> to Buffer - rozkodowujemy go i parsujemy JSON.</p>
+    <p><code>msg.fields.routingKey</code> mowi nam pod jakim kluczem przyszla wiadomosc - dzieki temu odrozniamy potwierdzenie od broadcastu admina.</p>
+    <p><code>ch.ack(msg)</code> potwierdza obsluge - wiadomosc zostaje usunieta z kolejki.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="what">E. Cykliczne wysylanie zlecen</div>
+<pre><code class="language-javascript">setInterval(() =&gt; {
+  const typ = TYPY[Math.floor(Math.random() * TYPY.length)];
+  const z = { agencja: nazwa, nr: nrZlecenia++, typ };
+  wyslij(ch, `zlecenie.${typ}`, z);
+  log(nazwa, `&gt;&gt;&gt; zlecenie #${z.nr}: ${typ}`);
+}, 3000);</code></pre>
+  <div class="explain">
+    <p>Co 3 sekundy: losujemy typ, tworzymy obiekt zlecenia, publikujemy z routing key <code>zlecenie.&lt;typ&gt;</code>.</p>
+    <p>Tylko jedna kolejka ma binding na ten klucz - <code>q.zlecenia.&lt;typ&gt;</code> - wiec zlecenie tam trafi i tylko jeden przewoznik je odbierze. (No i kopia idzie do <code>q.admin</code>.)</p>
+  </div>
+</div>
+</section>
+
+<!-- ===================== 6. PRZEWOZNIK.JS ===================== -->
+<section id="przewoznik">
+<h2>6. <code>przewoznik.js</code> — klient przewoznika</h2>
+<p>Co robi: deklaruje 2 typy uslug, konsumuje zlecenia z odpowiednich kolejek, wysyla potwierdzenia.</p>
+
+<div class="step">
+  <div class="what">A. Importy + parametry (z 2 argumentow)</div>
+<pre><code class="language-javascript">const { polacz, EX, log, wyslij } = require('./kosmos');
+
+const nazwa = process.argv[2] || 'Przewoznik1';
+const uslugi = (process.argv[3] || 'osoby,ladunek').split(',');</code></pre>
+  <div class="explain">
+    <p>Drugi argument to lista uslug oddzielonych przecinkami — np. <code>osoby,ladunek</code>. Splitujemy na tablice.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="what">B. Polaczenie + prefetch</div>
+<pre><code class="language-javascript">const ch = await polacz();
+await ch.prefetch(1);</code></pre>
+  <div class="explain">
+    <p><strong>To jest kluczowa linia</strong> - <code>prefetch(1)</code> mowi rabbitcie: "wyslij mi tylko 1 wiadomosc, nastepna dopiero gdy ack-ne pierwsza".</p>
+    <p>Bez tego: rabbit wpakowalby wszystkie zlecenia do bufora pierwszego konsumenta i drugi by glodowal. Z tym: gdy P1 jest zajety, rabbit wysyla nastepne do P2 (bo P1 jeszcze nie ack-nal).</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="what">C. Wlasna kolejka admina</div>
+<pre><code class="language-javascript">const adminQ = `q.przewoznik.${nazwa}`;
+await ch.assertQueue(adminQ, { durable: false });
+await ch.bindQueue(adminQ, EX, 'admin.przewoznicy');
+await ch.bindQueue(adminQ, EX, 'admin.wszyscy');
+ch.consume(adminQ, m =&gt; {
+  const d = JSON.parse(m.content.toString());
+  log(nazwa, `wiadomosc od admina: "${d.tresc}"`);
+  ch.ack(m);
+});</code></pre>
+  <div class="explain">
+    <p>Kazdy przewoznik ma <strong>wlasna</strong> kolejke dla wiadomosci admina (bo wszyscy maja je dostawac, nie konkurencyjnie).</p>
+    <p>2 bindings: <code>admin.przewoznicy</code> (do przewoznikow) i <code>admin.wszyscy</code> (do wszystkich).</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="what">D. Petla po uslugach — tworzenie wspoldzielonych kolejek</div>
+<pre><code class="language-javascript">for (const usluga of uslugi) {
+  const q = `q.zlecenia.${usluga}`;
+  await ch.assertQueue(q, { durable: false });
+  await ch.bindQueue(q, EX, `zlecenie.${usluga}`);
+  // ...consume ponizej
+}</code></pre>
+  <div class="explain">
+    <p><strong>Tu jest sedno "pierwszego wolnego przewoznika":</strong> jesli 2 przewoznikow obsluguje <code>ladunek</code>, oba wykonuja to samo <code>assertQueue('q.zlecenia.ladunek')</code>. To jest idempotentne — drugie wywolanie nie tworzy nowej kolejki, tylko sie do niej "przylacza".</p>
+    <p>Efekt: <strong>jedna fizyczna kolejka, dwoch konsumentow</strong> = work queue pattern.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="what">E. Konsumowanie zlecen + symulacja pracy</div>
+<pre><code class="language-javascript">ch.consume(q, async m =&gt; {
+  const z = JSON.parse(m.content.toString());
+  log(nazwa, `&lt;&lt;&lt; przyjmuje zlecenie ${z.agencja}#${z.nr} (${z.typ})`);
+
+  await new Promise(r =&gt; setTimeout(r, 700 + Math.random() * 600));
+
+  wyslij(ch, `potwierdzenie.${z.agencja}`, {
+    ...z, przewoznik: nazwa, status: 'wykonane'
+  });
+  log(nazwa, `--- wykonane ${z.agencja}#${z.nr}`);
+  ch.ack(m);
+});</code></pre>
+  <div class="explain">
+    <p><strong>Linia 1-3:</strong> rejestrujemy konsumer, parsujemy wiadomosc.</p>
+    <p><strong>Linia 4:</strong> udajemy ze realizujemy usluge - czekamy 0.7-1.3s.</p>
+    <p><strong>Linia 5-7:</strong> publikujemy potwierdzenie z routing key <code>potwierdzenie.&lt;agencja&gt;</code>. Tylko kolejka tej agencji ma binding na ten klucz - wiec tylko ona dostanie potwierdzenie.</p>
+    <p><strong>Linia 9:</strong> <code>ack</code> NA KONCU - po wykonaniu pracy. Dzieki temu jesli proces padnie w trakcie, rabbit przesle zlecenie innemu przewoznikowi (rebalance).</p>
+  </div>
+</div>
+
+<div class="note">
+<strong>Dlaczego to spelnia regulamin?</strong>
+<ul>
+  <li><em>"pierwszy wolny przewoznik"</em> ✓ - work queue + prefetch(1) automatycznie</li>
+  <li><em>"zlecenie nie trafi do wiecej niz jednego"</em> ✓ - to jest natura kolejki AMQP</li>
+  <li><em>"przewoznik swiadczy 2 z 3 uslug"</em> ✓ - argv[3], np. <code>osoby,ladunek</code></li>
+  <li><em>"po wykonaniu wysyla potwierdzenie do agencji"</em> ✓ - <code>potwierdzenie.&lt;agencja&gt;</code></li>
+</ul>
+</div>
+</section>
+
+<!-- ===================== 7. ADMIN.JS ===================== -->
+<section id="admin">
+<h2>7. <code>admin.js</code> — modul administracyjny</h2>
+<p>Co robi: dostaje kopie kazdej wiadomosci + ma interaktywna konsole do rozsylania.</p>
+
+<div class="step">
+  <div class="what">A. Importy</div>
+<pre><code class="language-javascript">const { polacz, EX, log, wyslij } = require('./kosmos');
+const readline = require('readline');</code></pre>
+  <div class="explain">
+    <p><code>readline</code> to wbudowany modul Node do czytania ze stdin liniami.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="what">B. Kolejka z bindingiem do WSZYSTKIEGO</div>
+<pre><code class="language-javascript">const q = 'q.admin';
+await ch.assertQueue(q, { durable: false });
+await ch.bindQueue(q, EX, '#');</code></pre>
+  <div class="explain">
+    <p><code>#</code> w topic exchange = "pasuje do dowolnego routing key (zero lub wiecej slow)". Czyli ta kolejka dostanie KOPIE kazdej wiadomosci publikowanej na <code>kosmos</code>.</p>
+    <p>To spelnia wymaganie "Administrator dostaje kopie wszystkich wiadomosci".</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="what">C. Logowanie wszystkich wiadomosci</div>
+<pre><code class="language-javascript">ch.consume(q, m =&gt; {
+  const rk = m.fields.routingKey;
+  log('ADMIN-LOG', `(${rk}) ${m.content.toString()}`);
+  ch.ack(m);
+});</code></pre>
+  <div class="explain">
+    <p>Wypisujemy routing key + tresc surowo (jako string JSON). Admin widzi wszystko co sie dzieje.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="what">D. Konsola interaktywna</div>
+<pre><code class="language-javascript">const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+const klucze = { a: 'admin.agencje', p: 'admin.przewoznicy', w: 'admin.wszyscy' };
+
+rl.on('line', line =&gt; {
+  const tryb = line[0];
+  const tresc = line.slice(2).trim();
+  const klucz = klucze[tryb];
+  if (!klucz || !tresc) return console.log('uzyj: a/p/w &lt;tresc&gt;');
+  wyslij(ch, klucz, { od: 'ADMIN', tresc });
+  log('ADMIN', `&gt;&gt;&gt; wyslano (${klucz}): "${tresc}"`);
+});</code></pre>
+  <div class="explain">
+    <p>Wpisujesz np. <code>w czesc wszyscy</code>. Pierwszy znak (<code>w</code>) wybiera klucz, reszta to tresc.</p>
+    <p>Mapping:</p>
+    <ul>
+      <li><code>a</code> &rarr; <code>admin.agencje</code> (dostaja tylko agencje)</li>
+      <li><code>p</code> &rarr; <code>admin.przewoznicy</code> (dostaja tylko przewoznicy)</li>
+      <li><code>w</code> &rarr; <code>admin.wszyscy</code> (dostaja jedni i drudzy, bo ich kolejki maja oba bindings)</li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<!-- ===================== 8. PEŁNY PRZEPLYW ===================== -->
+<section id="flow">
+<h2>8. Pelny przeplyw — przyklad</h2>
+<p>Sledzmy co sie dzieje gdy <strong>AgencjaA wysyla zlecenie typu "ladunek"</strong>, w scenariuszu z 2 przewoznikami (P1=osoby,ladunek; P2=ladunek,satelita).</p>
+
+<div class="flow-step"><span class="num">1</span><strong>AgencjaA publikuje:</strong> <code>publish(exchange='kosmos', routingKey='zlecenie.ladunek', content='{"agencja":"AgencjaA","nr":5,"typ":"ladunek"}')</code></div>
+
+<div class="flow-step"><span class="num">2</span><strong>Exchange kosmos sprawdza bindings</strong> wszystkich kolejek i znajduje pasujace:
+  <ul>
+    <li><code>q.zlecenia.ladunek</code> — bind <code>zlecenie.ladunek</code> ✓</li>
+    <li><code>q.admin</code> — bind <code>#</code> ✓</li>
+  </ul>
+  Pozostale kolejki nie pasuja.
+</div>
+
+<div class="flow-step"><span class="num">3</span><strong>Wiadomosc trafia do dwoch kolejek</strong> (kopia w kazdej): <code>q.zlecenia.ladunek</code> i <code>q.admin</code>.</div>
+
+<div class="flow-step"><span class="num">4</span><strong>Z q.zlecenia.ladunek</strong> rabbit wybiera jednego konsumenta. Zarowno P1 jak P2 sa subskrybentami. Zaloz, ze <strong>P1 jest zajety</strong> (skonczyl tylko 50% poprzedniego zlecenia, jeszcze nie ack-nal). Wiec rabbit wysyla do <strong>P2</strong>.</div>
+
+<div class="flow-step"><span class="num">5</span><strong>P2 odbiera</strong>, loguje "przyjmuje zlecenie AgencjaA#5 (ladunek)", udaje prace ~1s.</div>
+
+<div class="flow-step"><span class="num">6</span><strong>P2 publikuje potwierdzenie:</strong> <code>publish(exchange='kosmos', routingKey='potwierdzenie.AgencjaA', content='{nr:5, typ:"ladunek", przewoznik:"Przewoznik2", status:"wykonane"}')</code></div>
+
+<div class="flow-step"><span class="num">7</span><strong>Exchange ponownie sprawdza bindings:</strong>
+  <ul>
+    <li><code>q.agencja.AgencjaA</code> — bind <code>potwierdzenie.AgencjaA</code> ✓</li>
+    <li><code>q.admin</code> — bind <code>#</code> ✓</li>
+  </ul>
+</div>
+
+<div class="flow-step"><span class="num">8</span><strong>P2 robi ack</strong> oryginalnego zlecenia. Rabbit moze teraz wyslac mu nastepne (jak juz to ack-nal).</div>
+
+<div class="flow-step"><span class="num">9</span><strong>AgencjaA odbiera potwierdzenie</strong> z <code>q.agencja.AgencjaA</code>, loguje "potwierdzenie zlecenia #5 (ladunek) od Przewoznik2".</div>
+
+<div class="flow-step"><span class="num">10</span><strong>Admin loguje 2 razy:</strong> raz przy publikacji zlecenia (<code>(zlecenie.ladunek) ...</code>), raz przy publikacji potwierdzenia (<code>(potwierdzenie.AgencjaA) ...</code>).</div>
+
+<h3>A co gdy AgencjaA wysle "osoby"?</h3>
+<p>Routing key = <code>zlecenie.osoby</code>. Tylko <code>q.zlecenia.osoby</code> ma na to binding (i <code>q.admin</code> z <code>#</code>). W <code>q.zlecenia.osoby</code> jest tylko jeden konsument: P1 (bo P2 nie deklarowal "osoby"). Wiec zlecenie idzie do P1 - zawsze.</p>
+
+<h3>A co gdy admin wpisze <code>w czesc</code>?</h3>
+<p>Admin publikuje z routing key <code>admin.wszyscy</code>. Pasujace bindings:</p>
+<ul>
+  <li><code>q.agencja.AgencjaA</code> ma <code>admin.wszyscy</code> ✓</li>
+  <li><code>q.agencja.AgencjaB</code> ma <code>admin.wszyscy</code> ✓</li>
+  <li><code>q.przewoznik.Przewoznik1</code> ma <code>admin.wszyscy</code> ✓</li>
+  <li><code>q.przewoznik.Przewoznik2</code> ma <code>admin.wszyscy</code> ✓</li>
+  <li><code>q.admin</code> z <code>#</code> ✓</li>
+</ul>
+<p>Czyli wiadomosc trafia do 5 kolejek - wszyscy odbiorcy ja dostaja.</p>
+</section>
+
+<!-- ===================== 9. PREZENTACJA ===================== -->
+<section id="prezentacja">
+<h2>9. Co powiedziec na prezentacji</h2>
+
+<h3>1. Schemat (2 pkt)</h3>
+<p>Otworz <code>schemat.md</code> albo wroc tu na sekcje 3. Pokaz:</p>
+<ul>
+  <li>"Mam jeden topic exchange <code>kosmos</code>"</li>
+  <li>"Routing keys: <code>zlecenie.&lt;typ&gt;</code>, <code>potwierdzenie.&lt;agencja&gt;</code>, <code>admin.{agencje|przewoznicy|wszyscy}</code>"</li>
+  <li>"Wspoldzielona kolejka <code>q.zlecenia.&lt;typ&gt;</code> dla pierwszego wolnego przewoznika"</li>
+</ul>
+
+<h3>2. Agencje + Przewoznicy (5 pkt)</h3>
+<p>Pokaz odpalone 4 terminale (2 agencje, 2 przewoznicy). W logach widac:</p>
+<ul>
+  <li>Agencja loguje <code>&gt;&gt;&gt; zlecenie #N: &lt;typ&gt;</code></li>
+  <li>Przewoznik loguje <code>&lt;&lt;&lt; przyjmuje zlecenie ...</code> i <code>--- wykonane ...</code></li>
+  <li>Agencja dostaje <code>potwierdzenie zlecenia #N (...) od PrzewoznikX</code></li>
+</ul>
+<p><strong>Co podkreslic:</strong> typ "osoby" zawsze dostaje P1, "satelita" zawsze P2, "ladunek" rozdziela sie miedzy dwoch (round-robin / pierwszy wolny).</p>
+
+<h3>3. Admin (3 pkt)</h3>
+<ul>
+  <li>"Admin ma binding <code>#</code> - lapie kazda wiadomosc"</li>
+  <li>Pokaz w panelu admina ze widac zlecenia + potwierdzenia w czasie rzeczywistym</li>
+  <li>Wpisz <code>a witam agencje</code> - dostaja tylko agencje</li>
+  <li>Wpisz <code>p hej przewoznicy</code> - dostaja tylko przewoznicy</li>
+  <li>Wpisz <code>w ogloszenie</code> - dostaja wszyscy</li>
+</ul>
+
+<h3>Bonus: panel rabbita</h3>
+<p>Otworz <a href="http://localhost:15672" target="_blank">localhost:15672</a> (guest/guest). Pokaz:</p>
+<ul>
+  <li><strong>Queues</strong> - wszystkie 8 kolejek z liczba konsumentow</li>
+  <li><strong>Exchanges &rarr; kosmos &rarr; Bindings</strong> - tabela wszystkich bindings, idealna do egzaminu</li>
+</ul>
+</section>
+
+<p style="margin-top: 60px; text-align: center; color: var(--muted); font-size: 13px;">
+Powodzenia 🚀
+</p>
+
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11/lib/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+hljs.highlightAll();
+mermaid.initialize({ startOnLoad: true, theme: 'default', securityLevel: 'loose' });
+
+// active section highlight in TOC
+const links = document.querySelectorAll('nav.toc a');
+const sections = [...links].map(l => document.querySelector(l.getAttribute('href')));
+function updateActive() {
+  const y = window.scrollY + 120;
+  let active = 0;
+  sections.forEach((s, i) => { if (s && s.offsetTop <= y) active = i; });
+  links.forEach((l, i) => l.classList.toggle('active', i === active));
+}
+window.addEventListener('scroll', updateActive);
+updateActive();
+</script>
+</body>
+</html>
